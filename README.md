@@ -4,56 +4,58 @@
 
 [![npm](https://img.shields.io/npm/v/dsh-inline-visualizer.svg)](https://www.npmjs.com/package/dsh-inline-visualizer) · [GitHub](https://github.com/tonebean/dsh-inline-visualizer) · MIT · DSH 0.2.1-rc.5
 
-把「内联可视化」变成 DeepSeek Harness 里的两个内置工具：模型先说清要画什么（`widget_guidelines` 加载设计契约），再把片段交给 `show_widget`——**卡片当场渲染在对话里，图本身不进模型上下文**。
+English · [简体中文](https://github.com/tonebean/dsh-inline-visualizer/blob/main/README_zh.md)
 
-- 适用于 **DSH 0.2.1-rc.5**（`engines.dsh: >=0.2.1-rc.5 <0.3.0`）。
-- 纯 JavaScript，无构建步骤、无第三方运行时依赖；Host 侧使用宿主提供的 `@deepseek-ai/dsh-tools`，浏览器侧只从宿主模块表取 `react`。
+Turns "inline visualization" into two built-in tools for DeepSeek Harness: the model first spells out what it wants to draw (`widget_guidelines` loads a design contract), then hands the snippet to `show_widget` — **the card renders right in the conversation, and the visual itself never enters the model's context**.
 
-## 装与不装
+- Targets **DSH 0.2.1-rc.5** (`engines.dsh: >=0.2.1-rc.5 <0.3.0`).
+- Plain JavaScript, no build step, no third-party runtime dependencies; the host side uses the host-provided `@deepseek-ai/dsh-tools`, and the browser side only pulls `react` from the host module table.
 
-![装与不装](https://raw.githubusercontent.com/tonebean/dsh-inline-visualizer/v2.0.2/assets/readme-compare.png)
+## With and without
 
-不安装时，图只能以代码块或文件形式出现；安装后，卡片直接在对话里渲染，可交互、可下载、自动跟随主题。
+![with and without](https://raw.githubusercontent.com/tonebean/dsh-inline-visualizer/v2.0.2/assets/readme-compare.png)
 
-## 为什么是它
+Without the plugin, diagrams can only appear as code blocks or files. With it, cards render directly in the conversation — interactive, downloadable, and theme-aware.
 
-- **产物不进模型上下文**。工具返回值只是一句 ack，图走旁路进 UI。两三张图的 SVG 源码不会灌进对话，模型也不会开始复述代码。
-- **无第三方运行时依赖**。没有 echarts、没有 mermaid、没有构建脚本；装完即用。
-- **主题真跟随**。只读文档化入口 `ctx.theme` 与 `--dsw-alias-*`，切换深浅色时卡片重算配色；不碰 `data-ds-dark-theme` 这类宿主内部实现，宿主升级不会因此断。
-- **两条渲染路径，按风险分开**。SVG 走 `data:` URI 的 `<img>`——矢量、清晰、天然不执行脚本；HTML 走 `sandbox="allow-scripts"` 的不透明源 iframe，带 `default-src 'none'` 的 CSP，能交互但读不到宿主。
-- **模型不用猜配色**。内置设计契约：8 色系 × 6 级色阶、语义令牌、排版与硬约束，按模块（diagram / chart / mockup / interactive / art）按需加载。
-- **双语界面 + 完整显示元数据**。`locale/{en,zh}.json` 带 `meta.title` / `meta.description`，`icon.svg` 自绘，市场里不会掉成默认图。
-- **197 项自测**；启用真实 `dsh-tools` 的 Part C 后共 205 项，包含工具 schema 编译。
+## Why this plugin
 
-## 它不做什么
+- **The artifact never enters the model's context.** The tool result is a single ack; the visual travels out-of-band into the UI. The SVG source of two or three charts will not flood the conversation, and the model will not start repeating code.
+- **No third-party runtime dependencies.** No echarts, no mermaid, no build scripts — install and go.
+- **Theme actually follows.** It reads only the documented entry points `ctx.theme` and `--dsw-alias-*`, recalculating colors when the user switches light/dark; it never touches host internals such as `data-ds-dark-theme`, so host upgrades will not break it.
+- **Two render paths, separated by risk.** SVG goes through a `data:` URI into an `<img>` — vector, crisp, and never executes scripts; HTML goes into an opaque-origin `sandbox="allow-scripts"` iframe with a `default-src 'none'` CSP, so it can be interactive but cannot read the host.
+- **The model does not have to guess colors.** A built-in design contract provides 8 color families × 6 steps, semantic tokens, typography and hard constraints, loaded per module (diagram / chart / mockup / interactive / art).
+- **Bilingual UI + complete display metadata.** `locale/{en,zh}.json` carries `meta.title` / `meta.description`, and `icon.svg` is hand-drawn, so the store listing never falls back to a default image.
+- **197 self-tests**; 205 when the real `dsh-tools` Part C is enabled, including tool-schema compilation.
 
-- **不做流式逐字渲染**：图在工具调用完成后一次出现，不逐 token 生长。
-- **不做光栅化**：输出始终是矢量 SVG，不转 PNG。
-- **不解析 Mermaid**：要 Mermaid 请另装对应插件。
-- **不内置图表库**：图表由模型手写原生 SVG，换来的零依赖与可控体积。
+## What it does not do
 
-## 两个工具
+- **No streaming, character-by-character rendering**: the visual appears all at once after the tool call, not token by token.
+- **No rasterization**: output is always vector SVG, never converted to PNG.
+- **No Mermaid parsing**: install a Mermaid plugin separately if you need it.
+- **No bundled chart library**: charts are hand-written native SVG by the model, trading a library for zero dependencies and a controlled size.
 
-| 工具 | 参数 | 作用 |
+## The two tools
+
+| Tool | Arguments | Purpose |
 |---|---|---|
-| `widget_guidelines` | `modules: ('diagram'\|'chart'\|'mockup'\|'interactive'\|'art')[]` | 返回设计契约（令牌、排版、间距、硬约束 + 所选模块） |
-| `show_widget` | `title`, `widget_code`, `loading_messages` | 就地渲染一张卡片；只回一句极短 ack |
+| `widget_guidelines` | `modules: ('diagram'\|'chart'\|'mockup'\|'interactive'\|'art')[]` | Returns the design contract (tokens, typography, spacing, hard constraints + the selected modules) |
+| `show_widget` | `title`, `widget_code`, `loading_messages` | Renders a card in place; returns only a very short ack |
 
-`widget_code` 是裸 `<svg …>…</svg>`（首选）或一段 HTML 片段。工具返回值里**没有**片段内容——这正是该方案的红线。
+`widget_code` is a bare `<svg …>…</svg>` (preferred) or an HTML fragment. The tool result contains **no** snippet content — that is the red line of the whole approach.
 
-## 安装
+## Install
 
-已发布到 [npm](https://www.npmjs.com/package/dsh-inline-visualizer)（`dsh-inline-visualizer@2.0.2`）。
+Published on [npm](https://www.npmjs.com/package/dsh-inline-visualizer) (`dsh-inline-visualizer@2.0.2`).
 
-在 DSH 里用插件管理器安装（推荐）：
+Install it with the DSH plugin manager (recommended):
 
 ```
 plugin_manager { action: "install_bundle", target: "dsh-inline-visualizer" }
 ```
 
-该操作需要 `danger-full-access` 审批；`target` 传 pnpm 可识别的安装 spec——包名（从 npm 安装）或本地目录的绝对路径均可。
+This requires `danger-full-access` approval; `target` accepts any pnpm-resolvable install spec — a package name (installed from npm) or an absolute path to a local directory.
 
-手工装（仅开发时）：把包放进 `$DSH_HOME/profiles/<profile>/node_modules/dsh-inline-visualizer`（例如 `~/.dsh/profiles/desktop/node_modules/dsh-inline-visualizer`），并在该 profile 的 `cordis.patch.yml` 追加：
+Manual install (development only): drop the package into `$DSH_HOME/profiles/<profile>/node_modules/dsh-inline-visualizer` (for example `~/.dsh/profiles/desktop/node_modules/dsh-inline-visualizer`) and append to that profile's `cordis.patch.yml`:
 
 ```yaml
 - insert:
@@ -61,67 +63,67 @@ plugin_manager { action: "install_bundle", target: "dsh-inline-visualizer" }
       name: 'dsh-inline-visualizer'
 ```
 
-安装新包可经 HMR 生效；**替换已安装的包必须重启**才能加载新的 JS 代。
+Installing a new package takes effect via HMR; **replacing an already-installed package requires a restart** to load the new JS generation.
 
-## 可选配置
+## Optional configuration
 
 ```yaml
 - id: visualizer
   name: 'dsh-inline-visualizer'
   config:
-    maxCodeChars: 200000     # 单张图上限，1000 ~ 1000000
+    maxCodeChars: 200000     # per-card limit, 1000 - 1000000
 ```
 
-## 安全边界
+## Security boundaries
 
-| 面 | 做法 |
+| Surface | Approach |
 |---|---|
-| SVG | 白名单清洗后转 `data:` URI 塞进 `<img>`——`<script>`/`<foreignObject>`/动画元素/`on*` 全部剥除，`href` 只允许 `#`、`data:`；`<img>` 本身不执行脚本 |
-| HTML | `sandbox="allow-scripts"`（**不透明源，绝不给 `allow-same-origin`**）+ `default-src 'none'` 的 CSP + 外链只放行 4 个 CDN |
-| 高度 | 子页 `postMessage({type:'viz:height'})`，父侧校验 `event.source` 后调整 |
-| 主题 | 只读文档化入口：`ctx.theme.getTheme().colorScheme` 与 `theme/change`；不碰任何宿主内部属性 |
-| 文案 | 全部走插件自己的 locale 命名空间（`ctx.locale`），中英双语 |
+| SVG | Allowlist-sanitized, then turned into a `data:` URI and placed in an `<img>` — `<script>` / `<foreignObject>` / animation elements / `on*` are all stripped, `href` may only be `#` or `data:`; `<img>` itself never executes scripts |
+| HTML | `sandbox="allow-scripts"` (**opaque origin, never `allow-same-origin`**) + a `default-src 'none'` CSP + external links limited to 4 CDNs |
+| Height | The child posts `postMessage({type:'viz:height'})`; the parent validates `event.source` before resizing |
+| Theme | Reads only documented entry points: `ctx.theme.getTheme().colorScheme` and `theme/change`; never touches any host internals |
+| Copy | All strings go through the plugin's own locale namespace (`ctx.locale`), bilingual EN/ZH |
 
-## 目录
+## Layout
 
-| 文件 | 作用 |
+| File | Purpose |
 |---|---|
-| `index.js` | Host 半边：`defineTool` 注册两个工具；按需装配 `guidelines/*.md` |
-| `client.js` | 浏览器半边：`window.__ModuleLoader__.load()` 工厂，向 `tool.call.toolview` 按 `key: 'show_widget'` 注册卡片 |
-| `guidelines/` | 设计契约正文（`_core.md` 必带 + 五个模块） |
-| `locale/{en,zh}.json` | 显示元数据（`meta.title`/`meta.description`）与运行期词条 |
-| `icon.svg` | 插件图标（64×64，随包发布） |
-| `assets/icon-180.png` | 市场卡片图标（180×180 PNG，仅列表用） |
-| `assets/readme-hero.png` | README 顶部展示图（随包发布） |
-| `assets/readme-compare.png` | 装/不装对比图（随包发布） |
-| `test/smoke.mjs` | `npm test`：197 项断言（启用 Part C 后 205 项），含真实 `defineTool` schema 编译 |
-| `CHANGELOG.md` | 版本记录 |
+| `index.js` | Host half: registers the two tools via `defineTool`; assembles `guidelines/*.md` on demand |
+| `client.js` | Browser half: a `window.__ModuleLoader__.load()` factory that registers the card into `tool.call.toolview` under `key: 'show_widget'` |
+| `guidelines/` | The design-contract text (`_core.md` always included + five modules) |
+| `locale/{en,zh}.json` | Display metadata (`meta.title` / `meta.description`) and runtime strings |
+| `icon.svg` | Plugin icon (64×64, shipped in the package) |
+| `assets/icon-180.png` | Store-card icon (180×180 PNG, listing only) |
+| `assets/readme-hero.png` | README hero image (shipped in the package) |
+| `assets/readme-compare.png` | With/without comparison image (shipped in the package) |
+| `test/smoke.mjs` | `npm test`: 197 assertions (205 with Part C), including real `defineTool` schema compilation |
+| `CHANGELOG.md` | Version history |
 
-## 测试
+## Testing
 
 ```bash
 npm test
 ```
 
-分四部分：Host 半边的工具定义、用**真实** `dsh-tools` 编译 schema（`DSH_TOOLS_ENTRY` 指向其 `lib/index.js` 或 `lib/types/schema.js` 时启用）、浏览器半边的渲染/XSS/主题、以及打包与发布要求。
+Four parts: the host half's tool definitions; compiling schemas with the **real** `dsh-tools` (enabled when `DSH_TOOLS_ENTRY` points at its `lib/index.js` or `lib/types/schema.js`); the browser half's rendering / XSS / theme; and packaging / publishability requirements.
 
-视觉测试用例与截图见 [docs/test-cases](https://github.com/tonebean/dsh-inline-visualizer/tree/main/docs/test-cases)：覆盖 5 个设计模块、两条渲染路径、安全净化与参数校验，共 30 个用例、24 张截图，并附完整冒烟测试报告。
+Visual test cases and screenshots live in [docs/test-cases](https://github.com/tonebean/dsh-inline-visualizer/tree/main/docs/test-cases): 5 design modules, both render paths, sanitization and argument validation — 30 cases, 24 screenshots, with a full smoke-test report.
 
-## 已知限制
+## Known limitations
 
-- **没有真实浏览器 E2E**：`test` 用假 React + 假 DOM，覆盖不到布局、CSP 实际生效、React 调和。
-- **净化是正则级**：mXSS、实体编码绕过不在覆盖范围内；SVG 走 `<img>` 已把风险压到最低，但 HTML 分支只剩 CSP 一道防线。
-- **规范是通用重写版**：调色板自研 8 色系 × 6 级，不是任何产品的等价复制。
-- 接近 1,000,000 字符的配置上限时未做性能验证。
+- **No real-browser E2E**: the `test` uses a fake React + fake DOM, so layout, actual CSP enforcement and React reconciliation are not covered.
+- **Sanitization is regex-level**: mXSS and entity-encoding bypasses are out of scope; routing SVG through `<img>` keeps the risk minimal, but the HTML branch relies on the CSP as its only line of defense.
+- **The spec is a general rewrite**: the palette is a first-party 8-family × 6-step system, not an equivalent copy of any product.
+- No performance testing near the 1,000,000-character configuration limit.
 
-## 发布
+## Releasing
 
-1. `npm publish --access public`（包名 `dsh-inline-visualizer`；被占用时改 scoped，并同步三处名称）。
-2. 到 [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) 提一条 PR：**只加一个文件** `data/plugins/tonebean__dsh-inline-visualizer.yml`，分类 `ui`，图标用仓库里的 `assets/icon-180.png`（只收 PNG 位图）。
-3. 或自建索引：任意 http(s) 上的 format 1 JSON，用户在「设置 → 插件 → 市场索引」里添加 URL。
+1. `npm publish --access public` (package name `dsh-inline-visualizer`; if taken, switch to a scope and update the name in three places).
+2. Open a single PR to [awesome-dsh-plugin](https://github.com/awesome-dsh-plugin/awesome-dsh-plugin) adding **one file** `data/plugins/tonebean__dsh-inline-visualizer.yml`, category `ui`, icon from `assets/icon-180.png` (raster PNG only).
+3. Or host your own index: any format-1 JSON over http(s), added by the user under Settings → Plugins → Marketplace Index.
 
-完整的命令、验收清单、PR 模板与 semver 陷阱见 `PUBLISHING.md`（不随包发布）。
+Full commands, the acceptance checklist, the PR template and the semver pitfall are in `PUBLISHING.md` (not shipped in the package).
 
-## 许可
+## License
 
-MIT，见 `LICENSE`。
+MIT, see `LICENSE`.
